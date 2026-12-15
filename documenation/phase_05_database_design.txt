@@ -1,0 +1,81 @@
+PHASE 05 — DATABASE DESIGN (MYSQL)
+==================================
+Status: Draft for Review & Approval
+Gate Rule: Phase 06 (UI/UX Design) begins only after this database schema and ERD are reviewed and approved.
+
+
+1. CORE TABLES & DATA DICTIONARY
+--------------------------------
+1.1 users
+- id (BIGINT, PK, Auto Increment)
+- email (VARCHAR(255), UNIQUE, NOT NULL, Indexed)
+- password (VARCHAR(255), NOT NULL)
+- full_name (VARCHAR(150), NOT NULL)
+- is_platform_admin (BOOLEAN, DEFAULT FALSE)
+- is_email_verified (BOOLEAN, DEFAULT FALSE)
+- is_active (BOOLEAN, DEFAULT TRUE)
+- created_at, updated_at (DATETIME)
+
+1.2 subscription_plans & organizations
+- subscription_plans: id (PK), name, max_users, max_projects, price_monthly, is_active
+- organizations: id (PK), name, slug (UNIQUE), owner_id (FK -> users.id),
+  plan_id (FK -> subscription_plans.id), status (pending/active/suspended),
+  created_at, updated_at
+
+1.3 departments, roles & organization_members
+- departments: id (PK), organization_id (FK, Indexed), name. Unique(organization_id, name)
+- roles: id (PK), organization_id (FK, NULLABLE), name, permissions_json (JSON)
+- organization_members: id (PK), organization_id (FK, Indexed), user_id (FK),
+  department_id (FK, NULLABLE), role_id (FK), status (invited/active/deactivated),
+  joined_at. Unique(organization_id, user_id)
+
+1.4 projects, project_members & milestones
+- projects: id (PK), organization_id (FK, Indexed), project_code, name, description,
+  manager_id (FK -> users.id), start_date, end_date,
+  status (planned/active/on_hold/completed/cancelled), created_at, updated_at.
+  Unique(organization_id, project_code)
+- project_members: id (PK), project_id (FK, Indexed), user_id (FK),
+  project_role (project_manager/team_leader/developer/client). Unique(project_id, user_id)
+- milestones: id (PK), organization_id (FK, Indexed), project_id (FK, Indexed),
+  title, due_date, status (pending/in_progress/completed), is_published_to_client (BOOLEAN)
+
+1.5 tasks, task_reviews & time_logs
+- tasks: id (PK), organization_id (FK, Indexed), project_id (FK, Indexed),
+  milestone_id (FK, NULLABLE), parent_task_id (FK -> tasks.id, NULLABLE),
+  title, description, assigned_to_id (FK -> users.id, NULLABLE),
+  priority (low/medium/high/urgent),
+  status (todo/in_progress/in_review/changes_requested/blocked/done),
+  due_date, created_at, updated_at
+- task_reviews: id (PK), task_id (FK, Indexed), reviewer_id (FK -> users.id),
+  decision (approved/changes_requested), feedback, reviewed_at
+- time_logs: id (PK), organization_id (FK, Indexed), task_id (FK, Indexed),
+  user_id (FK -> users.id), hours (DECIMAL(5,2)), work_date, notes
+
+1.6 comments, attachments & audit_logs
+- comments: id (PK), organization_id (FK, Indexed), project_id (FK),
+  task_id (FK, NULLABLE), milestone_id (FK, NULLABLE), author_id (FK),
+  body, is_internal (BOOLEAN), created_at
+- attachments: id (PK), organization_id (FK, Indexed), project_id (FK),
+  task_id (FK, NULLABLE), uploaded_by_id (FK),
+  file_path (VARCHAR(500) - stored in MEDIA_ROOT), is_published_to_client (BOOLEAN),
+  uploaded_at
+- audit_logs: id (PK), organization_id (FK, NULLABLE, Indexed), actor_id (FK),
+  action, target_type, target_id, metadata_json (JSON), created_at
+
+
+2. INDEXING, NORMALIZATION & TENANT ISOLATION
+---------------------------------------------
+- 3NF Normalization: All tables eliminate redundant data; role assignments and
+  project memberships use dedicated junction tables.
+- Multi-Tenant Indexing: Composite indexes on (organization_id, status) and
+  (organization_id, project_id) ensure fast tenant-scoped queries.
+- Referential Integrity: ON DELETE RESTRICT on financial/audit/project history;
+  ON DELETE CASCADE only on dependent child records where appropriate.
+
+
+3. PHASE 5 COMPLETION CRITERIA
+------------------------------
+[x] Complete ERD and table relationships defined.
+[x] Data Dictionary with PKs, FKs, ENUMs, and unique constraints documented.
+[x] Multi-tenant organization_id isolation and indexing strategy established.
+[ ] User Review & Approval to proceed to Phase 06 — UI/UX Design.

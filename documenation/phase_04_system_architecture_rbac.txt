@@ -1,0 +1,86 @@
+PHASE 04 — SYSTEM ARCHITECTURE & RBAC
+=====================================
+Status: Draft for Review & Approval
+Gate Rule: Phase 05 (Database Design) begins only after this architecture and RBAC matrix are reviewed and approved.
+
+
+1. THREE-FRONTEND MONOREPO ARCHITECTURE
+---------------------------------------
+project_management_system/
+  frontend/
+    platform-admin/   (React App 1: Platform Admin Console - admin.*)
+    org-workspace/    (React App 2: Organization Workspace - app.*)
+    client-portal/    (React App 3: Client Portal - clients.*)
+    shared/           (Shared UI components, Bootstrap theme, Axios client, validators)
+  backend/            (Unified Django + DRF + MySQL Backend)
+
+Shared Package: Centralizes JWT token handling, Axios interceptors, form
+validation, and common Bootstrap UI components so nothing is duplicated.
+
+
+2. DJANGO BACKEND ARCHITECTURE & CODING STANDARDS
+-------------------------------------------------
+- View Strategy: All endpoints will be built cleanly using DRF's APIView,
+  GenericAPIView, and concrete generic views (ListCreateAPIView,
+  RetrieveUpdateDestroyAPIView, RetrieveAPIView, etc.)—keeping the code explicit,
+  readable, and easy to maintain without complex ViewSet magic.
+- No Hardcoding: All secrets, database credentials, allowed origins, and
+  environment flags are loaded from .env via settings.py. Statuses, role keys,
+  and permission codes use centralized Python TextChoices / constants.
+- App Structure:
+  * accounts/       - Users, JWT auth, password reset, email verification
+  * platform_admin/ - Organizations, subscriptions, platform audit logs
+  * organizations/  - Company profile, departments, employees, custom roles
+  * projects/       - Projects, memberships, milestones
+  * tasks/          - Tasks, subtasks, Kanban, task reviews, time logs
+  * collaboration/  - Comments, local media attachments (MEDIA_ROOT),
+                      notifications, client portal
+
+
+3. MULTI-TENANCY & DATA ISOLATION
+---------------------------------
+- Shared Database, Isolated Rows: Every organization-owned table (Department,
+  Employee, Project, Milestone, Task, AuditLog) includes an organization_id FK.
+- Enforcement:
+  1. Authenticated requests resolve the user's active organization_id.
+  2. Every GenericAPIView / APIView queryset is filtered by organization_id.
+  3. Object-level permissions verify that the requested record belongs to the
+     user's organization and that the user has the required role/membership.
+
+
+4. RBAC MATRIX (7 ROLES)
+------------------------
+- Activate / Suspend Organization: Super Admin (Yes) | Others (No)
+- Manage Subscription Plans:       Super Admin (Yes) | Org Owner (View Own) | Others (No)
+- View Private Customer Files:     Super Admin (Audited) | Org Owner (Yes) | Org Admin (Policy)
+                                   PM/TL/Dev (Assigned) | Client (Published)
+- Manage Org Settings & Ownership: Org Owner (Yes) | Others (No)
+- Manage Departments & Employees:  Org Owner (Yes) | Org Admin (Yes) | Others (No)
+- Manage Custom Roles & RBAC:      Super Admin (Platform) | Org Owner (Yes) | Org Admin (Limited)
+- Create / Update Projects:        Super Admin (Oversight) | Org Owner (Yes) | Org Admin (Policy) | PM (Assigned)
+- Allocate Team & Milestones:      Org Owner (Yes) | Org Admin (Policy) | PM (Yes)
+- Create & Assign Tasks:           Org Owner (Yes) | PM (Yes) | Team Leader (Yes)
+- Update Own Task & Log Time:      PM (Yes) | Team Leader (Yes) | Developer (Yes)
+- Review & Approve Tasks:          PM (Yes) | Team Leader (Yes)
+- Publish Deliverables to Client:  Org Owner (Yes) | PM (Yes)
+- View Published Deliverables:     Org Owner (Yes) | PM (Yes) | Client (Yes)
+- View Role-Scoped Reports:        Super Admin (Platform) | Owner/Admin (Org) | PM (Project)
+                                   TL (Team) | Dev (Personal) | Client (Published)
+
+
+5. ORGANIZATION-LEVEL VS. PROJECT-LEVEL ACCESS
+----------------------------------------------
+- Organization-Level Roles: Organization Owner, Organization Admin, Employee.
+- Project-Level Roles: Project Manager, Team Leader, Developer, Client
+  (assigned per project via ProjectMember).
+- A user can be a Developer on Project A and a Team Leader on Project B;
+  permissions are evaluated dynamically per project context.
+
+
+6. PHASE 4 COMPLETION CRITERIA
+------------------------------
+[x] Three-frontend monorepo structure defined.
+[x] Django/DRF APIView & GenericAPIView standards established.
+[x] Multi-tenancy isolation strategy documented.
+[x] Full 7-role RBAC Matrix and org-vs-project access rules defined.
+[ ] User Review & Approval to proceed to Phase 05 — Database Design.

@@ -1,0 +1,241 @@
+PROJECT MANAGEMENT SYSTEM — PRODUCTION ARCHITECTURE & END-TO-END DEVELOPMENT OVERVIEW
+========================================================================================
+
+This document serves as the Master Architecture & Development Overview for a commercial,
+multi-tenant SaaS Project Management System. It consolidates the finalized architectural
+decisions, role-based access control (RBAC) model, end-to-end business workflows, and
+the 15-phase product development lifecycle.
+
+
+1. EXECUTIVE OVERVIEW & CORE ARCHITECTURE
+-----------------------------------------
+The system is designed as a commercial multi-tenant SaaS platform rather than a
+single-tenant or academic project. It separates concerns across three independent
+React frontend applications, one unified Django REST Framework backend, and one
+multi-tenant MySQL database.
+
+Baseline Technology Stack:
+- Architecture:           Multi-tenant SaaS
+- Frontend Applications:  3 React applications (maintained in a single Git monorepo
+                          with shared UI/API packages)
+- User Roles:             7 primary roles across 4 authorization levels
+- Authorization:          Customizable Role-Based Access Control (RBAC)
+- Backend:                Python + Django + Django REST Framework (DRF)
+- Database:               MySQL (multi-tenant data isolation)
+- Authentication:         JWT (Access & Refresh tokens)
+- Frontend Styling:       HTML, CSS, Bootstrap
+- Frontend State:         React State & Context API (initial baseline)
+- API Communication:      Axios or Fetch
+- API Documentation:      OpenAPI / Swagger
+- Testing:                Vitest, Django tests, API tests, and End-to-End (E2E) tests
+- Source Control:         Git & GitHub
+- Deployment:             AWS or equivalent cloud infrastructure
+
+Proposed Subdomain Routing:
+- admin.example.com   -> Platform Admin Console (React App 1)
+- app.example.com     -> Organization Workspace (React App 2)
+- clients.example.com -> Client Portal (React App 3)
+
+
+2. FRONTEND ARCHITECTURE: 3 REACT APPLICATIONS, 7 DASHBOARDS
+------------------------------------------------------------
+Instead of building seven separate React codebases (which would duplicate
+authentication, routing, build pipelines, UI components, and API integration),
+the system uses 3 React applications that deliver 7 role-specific dashboard experiences.
+
+Application 1: Platform Admin Console
+- Target Users: Platform Super Admin, Platform Support Admin (future)
+- Core Modules: Platform Dashboard, Organization Management, Platform User Management,
+                Subscription Management, Platform Analytics, Platform Audit Logs,
+                Global Configuration, Support Management
+
+Application 2: Organization Workspace
+- Target Users: Organization Owner, Organization Admin, Project Manager,
+                Team Leader, Developer / Team Member
+- Core Modules: Role-Specific Dashboard, Organization Management, Employee Management,
+                Department Management, Roles & Permissions, Project Management,
+                Team Management, Task Management, Kanban Board, Milestones,
+                Collaboration, Reports & Analytics, Settings
+
+Application 3: Client Portal
+- Target Users: Client / External Viewer
+- Core Modules: Client Dashboard, My Projects, Project Progress, Milestones,
+                Approved Deliverables, Feedback & Comments, Notifications, Client Profile
+
+Initial Screen Inventory Planning Estimates (to be validated in Phase 6):
+- Platform Admin Console: 10-15 screens
+- Organization Workspace: 30-40 screens
+- Client Portal:          7-10 screens
+- Total Estimate:         47-65 screens (including tabs, modals, and reusable views)
+
+
+3. ROLE HIERARCHY & DETAILED RESPONSIBILITIES
+---------------------------------------------
+The seven roles operate across four distinct authorization levels. Permissions and
+organizational policies—not a rigid reporting chain—determine what each user can access.
+
+- LEVEL 1 (PLATFORM):        Platform Super Admin
+- LEVEL 2 (ORGANIZATION):    Organization Owner, Organization Admin
+- LEVEL 3 (PROJECT):         Project Manager, Team Leader, Developer / Team Member
+- LEVEL 4 (EXTERNAL ACCESS): Client
+
+3.1 Platform Super Admin (Level 1 — Platform)
+- Purpose: Operates the SaaS platform itself (not an employee of customer organizations).
+- Key Rights: View/activate/suspend organizations, manage platform operators, configure
+              subscription plans, view platform usage and audit logs, manage global settings.
+- Security Boundary: Does NOT have automatic unrestricted access to private customer
+  files or project tasks; support access must go through an explicit, audited process.
+
+3.2 Organization Owner (Level 2 — Organization)
+- Purpose: Ultimate authority over a customer company's workspace.
+- Key Rights: Configure organization profile and workspace policies, invite Organization
+              Admins and employees, create departments and custom roles, view all company
+              projects and reports, manage billing settings, and transfer ownership securely.
+
+3.3 Organization Admin (Level 2 — Organization)
+- Purpose: Manages day-to-day company operations.
+- Key Rights: Invite/update/deactivate employees, assign departments and authorized roles,
+              create projects (if permitted by policy), monitor employee allocation, and
+              review administrative audit logs.
+- Restrictions: Cannot transfer ownership, modify platform-wide settings, elevate own
+  permissions, override protected Owner permissions, or access unrelated organizations.
+
+3.4 Project Manager (Level 3 — Project)
+- Purpose: Plans, organizes, and delivers assigned projects.
+- Key Rights: Create/update assigned projects, allocate project members, assign Team
+              Leaders, define milestones, create/assign tasks, set priorities/deadlines,
+              monitor workloads/risks, generate project reports, and control client
+              visibility of approved deliverables.
+- Restrictions: Cannot manage platform users, modify organization-wide RBAC, or access
+  unauthorized projects.
+
+3.5 Team Leader (Level 3 — Project)
+- Purpose: Coordinates developers and manages task execution.
+- Key Rights: View assigned projects and team members, create and distribute tasks within
+              authorized projects, update priorities, monitor deadlines, review submitted
+              tasks, approve work or request changes, and escalate blockers.
+- Restrictions: Cannot create organizations, manage global employees/roles, or modify
+  project budgets/ownership.
+
+3.6 Developer / Team Member (Level 3 — Project)
+- Purpose: Executes assigned project work.
+- Key Rights: View assigned projects and tasks, update own task status, add comments,
+              upload deliverables, record working hours, report blockers, and submit work
+              for review.
+- Restrictions: Cannot assign tasks to others by default, delete projects, modify roles,
+  or self-approve work when independent review is required.
+
+3.7 Client (Level 4 — External Access)
+- Purpose: External customer monitoring authorized projects and reviewing deliverables.
+- Key Rights: View explicitly shared projects, approved milestones, and published progress
+              reports; download approved deliverables; submit feedback and request clarifications.
+- Restrictions: Cannot view internal team discussions, private employee details, internal
+  task notes, unapproved documents, or other clients' projects.
+
+
+4. END-TO-END BUSINESS WORKFLOW & EXCEPTION HANDLING
+----------------------------------------------------
+Happy-Path Lifecycle (Example: E-Commerce Application):
+1.  Platform Onboarding (Super Admin):       Activates the customer organization's workspace.
+2.  Company Setup (Organization Owner):      Configures company profile and invites Admin.
+3.  Employee Setup (Organization Admin):     Creates departments, invites employees, assigns roles.
+4.  Project Planning (Project Manager):      Creates project, sets dates, allocates resources, defines milestones.
+5.  Task Distribution (Team Leader):         Breaks milestones into tasks and assigns developers/testers.
+6.  Task Execution (Developer):              Completes tasks, uploads deliverables, submits for review.
+7.  Quality Review (Team Leader):            Reviews submitted tasks, requests changes or approves.
+8.  Project Monitoring (Project Manager):    Tracks progress, risks, deadlines, and verifies milestones.
+9.  External Review (Client):                Views published progress/deliverables, gives feedback, accepts milestones.
+10. Project Closure (Project Manager):       Confirms completion, closes outstanding work, archives project.
+
+Separation of Approvals:
+Internal task approval (Developer -> Team Leader -> Project Manager) is strictly separated
+from external deliverable acceptance (Project Manager publishes -> Client reviews/accepts).
+Clients never approve internal developer tasks directly.
+
+Required Exception Scenarios:
+- Employee leaves the organization / User changes organization
+- Project Manager changes / Developer is reassigned
+- Project deadline is extended / Project is cancelled
+- Task is blocked / Task is rejected during review
+- Client requests changes on a published deliverable
+- Organization subscription expires or organization is suspended
+- User holds multiple roles across different projects
+
+
+5. 15-PHASE DEVELOPMENT ROADMAP
+-------------------------------
+Development follows a strict gated lifecycle—no coding begins until Phases 1-6 are
+reviewed and approved.
+
+- Phase 01: Product Discovery & Business Understanding
+  Deliverables: Product Vision Document, Scope Document (In/Out), Business Objectives
+- Phase 02: Requirements Gathering
+  Deliverables: Requirements Catalogue, User Story Document, Use Case Document
+- Phase 03: SRS Documentation
+  Deliverables: Approved Software Requirements Specification (SRS)
+- Phase 04: System Architecture & RBAC
+  Deliverables: System Architecture Document, RBAC Matrix, Architecture Diagrams
+- Phase 05: Database Design
+  Deliverables: Complete ERD, Data Dictionary, MySQL Schema
+- Phase 06: UI/UX Design
+  Deliverables: Approved Screen Inventory, UI Design Files, Clickable Prototypes
+- Phase 07: Development Environment & Foundation
+  Deliverables: Git monorepo, 3 React skeletons, Django + MySQL setup, CI/CD foundation
+- Phase 08: Authentication & Authorization
+  Deliverables: JWT auth, password recovery, email verification, RBAC middleware
+- Phase 09: Platform & Organization Management
+  Deliverables: Super Admin console, org onboarding, employee/department/role management
+- Phase 10: Project & Team Management
+  Deliverables: Project lifecycle, memberships, team allocation, milestones
+- Phase 11: Task & Workflow Management
+  Deliverables: Tasks, subtasks, dependencies, Kanban boards, reviews, calendar, time tracking
+- Phase 12: Collaboration & Client Portal
+  Deliverables: Comments, attachments, mentions, notifications, client portal & feedback
+- Phase 13: Reports & Analytics
+  Deliverables: Role-specific org, project, workload, time, and milestone reports + exports
+- Phase 14: Quality Assurance & Security
+  Deliverables: Unit, integration, API, E2E, RBAC, tenant isolation, performance & security tests
+- Phase 15: Deployment & Production Launch
+  Deliverables: Cloud infrastructure, HTTPS, backups, monitoring, logging, smoke testing
+
+
+6. VERTICAL-SLICE DEVELOPMENT & MODULE OWNERSHIP
+------------------------------------------------
+During Phases 7-13, features are built as complete vertical slices:
+DB schema -> Django models -> Serializers -> API views & permissions -> Postman tests ->
+React UI -> Integration -> Role restriction tests.
+
+Module Ownership Matrix:
+- Authentication:          Platform Admin (Yes) | Org Workspace (Yes) | Client Portal (Yes)
+- Organization Onboarding: Platform Admin (Yes) | Org Workspace (Limited) | Client Portal (No)
+- Organization Management: Platform Admin (Oversight) | Org Workspace (Yes) | Client Portal (No)
+- Employee Management:     Platform Admin (Operators) | Org Workspace (Yes) | Client Portal (No)
+- RBAC:                    Platform Admin (Platform) | Org Workspace (Org/Project) | Client Portal (No)
+- Project Management:      Platform Admin (Oversight) | Org Workspace (Yes) | Client Portal (Read-only)
+- Team & Task Management:  Platform Admin (No) | Org Workspace (Yes) | Client Portal (No)
+- Kanban:                  Platform Admin (No) | Org Workspace (Yes) | Client Portal (No)
+- Milestones:              Platform Admin (Oversight) | Org Workspace (Yes) | Client Portal (Published)
+- Comments & Attachments:  Platform Admin (No) | Org Workspace (Internal) | Client Portal (Published)
+- Reports:                 Platform Admin (Metrics) | Org Workspace (Org/Project) | Client Portal (Published)
+- Audit Logs:              Platform Admin (Platform) | Org Workspace (Org) | Client Portal (No)
+- Subscription Management: Platform Admin (Yes) | Org Workspace (View/Manage own) | Client Portal (No)
+
+
+7. GOVERNANCE, TRACEABILITY & IMMEDIATE NEXT STEPS
+--------------------------------------------------
+Five Core Living Documents:
+1. SRS Document (defines what to build)
+2. Role-Permission Matrix (defines who can do what)
+3. Database Data Dictionary (defines how data is stored)
+4. API Specification (defines frontend-backend contracts)
+5. Test Case Document (defines how every feature is verified)
+
+Every requirement must maintain end-to-end traceability:
+Example: FR-TASK-001 -> PATCH /api/tasks/{id}/ -> Developer Task Details UI -> TEST-TASK-001
+
+Immediate Next Milestone — Phase 1: Product Discovery:
+- Product Vision Document & Problem Statement
+- Business Objectives & Target Customer Analysis
+- Competitor & Feature Analysis
+- Product Scope (In-Scope vs. Out-of-Scope)
+- Business Model, Stakeholders, and Initial Product Roadmap

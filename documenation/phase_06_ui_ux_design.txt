@@ -1,0 +1,69 @@
+PHASE 06 — UI/UX DESIGN
+=======================
+Status: Draft for Review & Approval
+Gate Rule: Phase 06 is the final pre-coding gate. Once approved, we move to
+Phase 07 — Development Environment & Foundation.
+
+
+1. DESIGN SYSTEM & LAYOUT ARCHITECTURE
+--------------------------------------
+- Framework: HTML5, CSS3, Bootstrap 5 (shared theme & CSS variables in frontend/shared/).
+- Layout Pattern: Collapsible left sidebar navigation + top header bar (user profile,
+  notifications, active organization badge) + main content area.
+- Responsive Breakpoints: Desktop (>=1200px), Tablet (768px-1199px), Mobile (<768px).
+- Accessibility: WCAG 2.1 AA contrast, keyboard-navigable modals/tables, semantic HTML.
+
+
+2. APPROVED SCREEN INVENTORY (50 SCREENS TOTAL)
+-----------------------------------------------
+2.1 App 1 — Platform Admin Console (10 Screens)
+1. Platform Login & Verification
+2. Platform Dashboard (Org & User KPIs)
+3. Organization List & Search
+4. Organization Detail & Activation/Suspension
+5. Subscription Plans Management
+6. Platform Operators List & Invite
+7. Platform Analytics & Usage Metrics
+8. Platform Audit Logs
+9. Global System Settings
+10. Platform Support Requests
+
+2.2 App 2 — Organization Workspace (32 Screens)
+- Auth & Onboarding (4): Login, Register/Verify Email, Forgot/Reset Password, Org Setup Wizard.
+- Role-Specific Dashboards (5): Owner, Admin, Project Manager, Team Leader, Developer.
+- Organization & HR (6): Org Profile, Departments, Employees List, Invite/Edit Employee,
+  Custom Roles & Permissions Matrix, Org Audit Logs.
+- Projects & Teams (6): Projects List, Create/Edit Project, Project Overview & Settings,
+  Project Team Allocation, Milestones List & Detail, Project Calendar.
+- Tasks & Execution (6): My Tasks List, Project Kanban Board, Task Detail Page,
+  Task Review Queue, Time Tracking & Logs, Blocker Escalation View.
+- Reports & Settings (5): Org Reports, Project Reports, Employee Workload Report,
+  Notifications Center, User Profile & Account Settings.
+
+2.3 App 3 — Client Portal (8 Screens)
+1. Client Login & Invitation Acceptance
+2. Client Dashboard (Shared Projects Summary)
+3. My Projects List
+4. Project Progress & Overview (Read-Only)
+5. Published Milestones View
+6. Approved Deliverables & Downloads
+7. Client Feedback & Comments Thread
+8. Client Notifications & Profile Settings
+
+
+3. ROLE-BASED NAVIGATION & USER JOURNEYS
+----------------------------------------
+- Platform Super Admin: admin.* -> Reviews pending orgs -> Activates workspace -> Monitors logs.
+- Organization Owner / Admin: app.* -> Departments & employees -> Roles -> Company projects.
+- Project Manager: PM Dashboard -> Project & milestones -> Team allocation -> Publishes deliverables.
+- Team Leader: TL Dashboard -> Tasks -> Assigns Developers -> Reviews In Review tasks.
+- Developer: Dev Dashboard / Kanban -> In Progress -> Logs hours & files -> Submits for review.
+- Client: clients.* -> Shared project progress -> Downloads deliverables -> Submits feedback.
+
+
+4. PHASE 6 COMPLETION CRITERIA
+------------------------------
+[x] Shared Bootstrap design system and layout pattern defined.
+[x] Screen inventory finalized across all 3 React applications (50 screens).
+[x] Role-based navigation and user journeys mapped for all 7 roles.
+[ ] User Review & Approval to complete Phases 01-06 and begin Phase 07.
