@@ -1,0 +1,86 @@
+PHASE 09 — PLATFORM & ORGANIZATION MANAGEMENT
+=============================================
+Status: Draft for Review & Approval
+Gate Rule: Implementation begins only after you confirm this plan.
+
+
+1. SCOPE & OBJECTIVES
+---------------------
+Phase 09 implements multi-tenant organization onboarding, platform-level
+administration, and organization-level HR/RBAC management across:
+- platform_admin/ - Platform Super Admin operations (plans, orgs, audit logs)
+- organizations/  - Org Owner & Admin operations (profile, departments,
+                    employees, custom roles, org audit logs)
+
+
+2. DATABASE MODELS TO IMPLEMENT
+-------------------------------
+2.1 platform_admin/models.py
+- SubscriptionPlan (subscription_plans): name, max_users, max_projects,
+  price_monthly, is_active, created_at.
+- Organization (organizations): name, slug (unique), owner (FK -> User),
+  plan (FK -> SubscriptionPlan), status (pending/active/suspended),
+  created_at, updated_at.
+- AuditLog (audit_logs): organization (FK -> Organization, nullable),
+  actor (FK -> User), action, target_type, target_id, metadata_json, created_at.
+
+2.2 organizations/models.py
+- Department (departments): organization (FK), name. Unique(organization, name).
+- Role (roles): organization (FK, nullable), name, permissions_json (JSON).
+- OrganizationMember (organization_members): organization (FK), user (FK),
+  department (FK, nullable), role (FK -> Role),
+  status (invited/active/deactivated), joined_at. Unique(organization, user).
+
+
+3. API ENDPOINTS (APIView & GenericAPIView)
+-------------------------------------------
+3.1 Platform Admin Endpoints (/api/platform/)
+- GET, POST  /api/platform/plans/                  -> ListCreateAPIView [IsPlatformAdmin]
+- GET, POST  /api/platform/organizations/          -> ListCreateAPIView [IsPlatformAdmin]
+- GET, PATCH /api/platform/organizations/<id>/     -> RetrieveUpdateAPIView [IsPlatformAdmin]
+- POST       /api/platform/organizations/<id>/status/ -> APIView [IsPlatformAdmin]
+- GET        /api/platform/audit-logs/             -> ListAPIView [IsPlatformAdmin]
+
+3.2 Organization Workspace Endpoints (/api/org/)
+- GET, PATCH         /api/org/profile/          -> RetrieveUpdateAPIView [IsOrgOwner]
+- GET, POST          /api/org/departments/      -> ListCreateAPIView [IsOrgOwnerOrAdmin]
+- GET, PATCH, DELETE /api/org/departments/<id>/ -> RetrieveUpdateDestroyAPIView [IsOrgOwnerOrAdmin]
+- GET, POST          /api/org/roles/            -> ListCreateAPIView [IsOrgOwnerOrAdmin]
+- GET, POST          /api/org/members/          -> ListCreateAPIView [IsOrgOwnerOrAdmin]
+- GET, PATCH         /api/org/members/<id>/     -> RetrieveUpdateAPIView [IsOrgOwnerOrAdmin]
+- GET                /api/org/audit-logs/       -> ListAPIView [IsOrgOwnerOrAdmin]
+
+
+4. KEY SECURITY & BUSINESS RULES
+--------------------------------
+1. Tenant Isolation: Every /api/org/* queryset filters strictly by request.organization.
+2. Admin Guardrails: Org Admins cannot modify Owner permissions, elevate their
+   own role, or transfer ownership.
+3. Auditability: Org activation/suspension, role changes, and employee
+   deactivation automatically write to AuditLog.
+
+
+5. FRONTEND SCREENS (VERTICAL-SLICE UI)
+---------------------------------------
+5.1 Platform Admin Console (frontend/platform-admin)
+- Platform Login (JWT)
+- Platform Dashboard (KPIs)
+- Organizations List & Activation/Suspension
+- Subscription Plans Management
+- Platform Audit Logs
+
+5.2 Organization Workspace (frontend/org-workspace)
+- Workspace Login (JWT)
+- Organization Profile Settings
+- Departments Management
+- Employees / Members Management (Invite, Role/Dept Assignment, Deactivate)
+- Custom Roles & Organization Audit Logs
+
+
+6. PHASE 9 COMPLETION CRITERIA
+------------------------------
+[ ] Models and migrations created for platform_admin and organizations.
+[ ] Custom DRF permission classes (IsPlatformAdmin, IsOrgOwner, IsOrgOwnerOrAdmin) implemented.
+[ ] All APIView / GenericAPIView endpoints wired and verified with manage.py check.
+[ ] Frontend screens in platform-admin and org-workspace connected to Phase 09 APIs.
+[ ] User Confirmation to begin Phase 09 implementation.

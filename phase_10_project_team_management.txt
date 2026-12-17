@@ -1,0 +1,53 @@
+PHASE 10 — PROJECT & TEAM MANAGEMENT
+====================================
+Status: Draft for Review & Approval
+Gate Rule: Implementation begins once you approve this plan.
+
+
+1. SCOPE & OBJECTIVES
+---------------------
+Phase 10 implements Project Lifecycle Management, Project Team Allocation,
+and Milestones across:
+- Backend (projects/): Models, serializers, RBAC permissions, and
+  APIView/GenericAPIView endpoints.
+- Frontend (frontend/org-workspace/src/pages/): Dedicated modular pages
+  wired to every Phase 10 API.
+
+
+2. DATABASE MODELS (projects/models.py)
+---------------------------------------
+- Project (projects): organization (FK), project_code, name, description,
+  manager (FK -> User), start_date, end_date,
+  status (planned/active/on_hold/completed/cancelled), created_at, updated_at.
+  Unique(organization, project_code).
+- ProjectMember (project_members): project (FK), user (FK -> User),
+  project_role (project_manager/team_leader/developer/client), assigned_at.
+  Unique(project, user).
+- Milestone (milestones): organization (FK), project (FK), title, due_date,
+  status (pending/in_progress/completed), is_published_to_client (Boolean).
+
+
+3. BACKEND API ENDPOINTS (/api/projects/)
+-----------------------------------------
+- GET, POST          /api/projects/                               -> ListCreateAPIView
+- GET, PATCH, DELETE /api/projects/<id>/                          -> RetrieveUpdateDestroyAPIView
+- GET, POST          /api/projects/<id>/members/                  -> ListCreateAPIView
+- PATCH, DELETE      /api/projects/<id>/members/<member_id>/      -> RetrieveUpdateDestroyAPIView
+- GET, POST          /api/projects/<id>/milestones/               -> ListCreateAPIView
+- PATCH, DELETE      /api/projects/<id>/milestones/<milestone_id>/ -> RetrieveUpdateDestroyAPIView
+
+
+4. FRONTEND PAGES (frontend/org-workspace/src/pages/)
+-----------------------------------------------------
+1. ProjectsPage.jsx (/projects): List org projects, filter by status, create project.
+2. ProjectDetailPage.jsx (/projects/:id): View/edit project details & lifecycle.
+3. ProjectTeamPage.jsx (/projects/:id/team): Allocate/remove project members & roles.
+4. MilestonesPage.jsx (/projects/:id/milestones): Create, update, and publish milestones.
+
+
+5. PHASE 10 COMPLETION CRITERIA
+-------------------------------
+[ ] Project, ProjectMember, and Milestone models + migrations created.
+[ ] All /api/projects/* endpoints implemented and verified with manage.py check.
+[ ] All 4 frontend pages wired to backend APIs.
+[ ] User Approval to begin Phase 10 implementation.
